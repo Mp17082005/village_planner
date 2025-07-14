@@ -1,0 +1,75 @@
+{
+    "users": [
+      {
+        "name": "Ramesh Yadav",
+        "unique_no": "VLG1001",
+        "dob": "03151985",
+        "password": "031519851001",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Suresh Kumar",
+        "unique_no": "VLG1002",
+        "dob": "07221990",
+        "password": "072219901002",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Meena Devi",
+        "unique_no": "VLG1003",
+        "dob": "11051988",
+        "password": "110519881003",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Anita Sharma",
+        "unique_no": "VLG1004",
+        "dob": "04241992",
+        "password": "042419921004",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Mahesh Verma",
+        "unique_no": "VLG1005",
+        "dob": "09071987",
+        "password": "090719871005",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Geeta Kumari",
+        "unique_no": "VLG1006",
+        "dob": "06111995",
+        "password": "061119951006",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Rajesh Singh",
+        "unique_no": "VLG1007",
+        "dob": "12221989",
+        "password": "122219891007",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Sunita Patel",
+        "unique_no": "VLG1008",
+        "dob": "03081991",
+        "password": "030819911008",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Dinesh Thakur",
+        "unique_no": "VLG1009",
+        "dob": "08171986",
+        "password": "081719861009",
+        "location": "Rajiv Gandhi International Airport"
+      },
+      {
+        "name": "Kavita Joshi",
+        "unique_no": "VLG1010",
+        "dob": "05221993",
+        "password": "052219931010",
+        "location": "Rajiv Gandhi International Airport"
+      }
+    ]
+  }
+  

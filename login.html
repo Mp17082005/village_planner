@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Village Planner</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .login-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .login-header i {
+            font-size: 3rem;
+            color: #0d6efd;
+            margin-bottom: 1rem;
+        }
+        .login-header h1 {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        .login-header p {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        .form-control {
+            border-radius: 5px;
+            padding: 0.75rem;
+        }
+        .btn-login {
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 1rem;
+            border-radius: 5px;
+            margin-top: 1rem;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 1rem;
+        }
+        .loading i {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .demo-credentials {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <i class="fas fa-map-marked-alt"></i>
+            <h1>Village Planner</h1>
+            <p>Digital Land Survey Initiative</p>
+        </div>
+        
+        <form id="login-form">
+            <div class="mb-3">
+                <label for="unique-id" class="form-label">Village ID</label>
+                <input type="text" class="form-control" id="unique-id" placeholder="e.g., VLG1001" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" required>
+            </div>
+            <div class="error-message" id="error-message"></div>
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner"></i> Logging in...
+            </div>
+            <button type="submit" class="btn btn-primary btn-login">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+            <!-- <div class="demo-credentials">
+                <small>For demo, use: VLG1001 / 031519851001</small>
+            </div> -->
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginForm = document.getElementById('login-form');
+            const errorMessage = document.getElementById('error-message');
+            const loading = document.getElementById('loading');
+
+            // Check if user is already logged in
+            const loggedInUser = localStorage.getItem('village_user');
+            if (loggedInUser) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            loginForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const uniqueId = document.getElementById('unique-id').value.trim();
+                const password = document.getElementById('password').value.trim();
+
+                // Show loading state
+                loading.style.display = 'block';
+                errorMessage.style.display = 'none';
+                loginForm.querySelector('button').disabled = true;
+
+                try {
+                    // Fetch village data from village.json
+                    const response = await fetch('village.json');
+                    if (!response.ok) {
+                        throw new Error('Failed to load village data');
+                    }
+                    
+                    const data = await response.json();
+                    const users = data.users;
+                    const user = users.find(u => u.unique_no === uniqueId && u.password === password);
+                    
+                    if (user) {
+                        // Store user data
+                        const userData = {
+                            name: user.name,
+                            unique_no: user.unique_no,
+                            location: user.location,
+                            loginTime: new Date().toISOString()
+                        };
+                        localStorage.setItem('village_user', JSON.stringify(userData));
+                        
+                        // Redirect to main page
+                        window.location.href = 'index.html';
+                    } else {
+                        throw new Error('Invalid Village ID or password');
+                    }
+                } catch (error) {
+                    errorMessage.textContent = error.message;
+                    errorMessage.style.display = 'block';
+                } finally {
+                    // Hide loading state
+                    loading.style.display = 'none';
+                    loginForm.querySelector('button').disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

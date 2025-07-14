@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Village Planner - Participatory Mapping Tool</title>
+    
+    <!-- Leaflet & Leaflet Draw -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- PDF Generation and Email Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3.2.0/dist/email.min.js"></script>
+    <script>
+        // Check if user is logged in
+        document.addEventListener('DOMContentLoaded', function() {
+            const loggedInUser = localStorage.getItem('village_user');
+            if (!loggedInUser) {
+                // Redirect to login page if not logged in
+                window.location.href = 'login.html';
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Navigation header -->
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#" data-translate="Village Planner">
+                    <i class="fas fa-map-marked-alt"></i> Village Planner
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#" data-section="home-section" data-translate="Home">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-section="map-section" data-translate="Map">Map</a>
+                        </li>
+                    </ul>
+                    <div class="ms-auto">
+                        <!-- Language Toggle Button -->
+                        <button id="language-toggle" class="btn btn-outline-light btn-sm me-3">
+                            हिंदी
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-light btn-sm dropdown-toggle" type="button" id="user-dropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle"></i> <span id="user-name" data-translate="Loading...">Loading...</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="user-dropdown">
+                                <li><a class="dropdown-item" href="#"><i class="fas fa-id-card"></i> <span id="user-id">Loading...</span></a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" id="logout-btn" data-translate="Logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main content area with sections -->
+        <div class="content-container">
+            <!-- Home section (default active) -->
+            <div class="content-section active" id="home-section">
+                <div class="container py-5">
+                    <h3 class="mb-4" data-translate="Welcome to Village Planner"><i class="fas fa-home"></i> Welcome to Village Planner</h3>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-clipboard-list fa-4x mb-3 text-primary"></i>
+                                    <h4 class="card-title" data-translate="Create a Proposal">Create a Proposal</h4>
+                                    <p class="card-text" data-translate="Create a new development proposal for your village. Share your ideas for improving community infrastructure and resources.">Create a new development proposal for your village. Share your ideas for improving community infrastructure and resources.</p>
+                                    <button class="btn btn-primary btn-lg" id="home-create-proposal">
+                                        <i class="fas fa-plus-circle"></i> <span data-translate="Create Proposal">Create Proposal</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-vote-yea fa-4x mb-3 text-success"></i>
+                                    <h4 class="card-title" data-translate="Voting">Voting</h4>
+                                    <p class="card-text" data-translate="View and vote on existing proposals. Your opinion matters in shaping the future of your village.">View and vote on existing proposals. Your opinion matters in shaping the future of your village.</p>
+                                    <button class="btn btn-success btn-lg" id="home-voting">
+                                        <i class="fas fa-poll"></i> <span data-translate="View Proposals to Vote">View Proposals to Vote</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pending Proposals Section removed -->
+                    
+                </div>
+            </div>
+
+            <!-- Map section -->
+            <div class="content-section" id="map-section">
+                <div class="container-fluid p-0">
+                    <div class="row g-0">
+                        <div class="col-md-9">
+                            <div class="map-container">
+                                <div id="search-container">
+                                    <div class="input-group">
+                                        <input type="text" id="search-box" class="form-control" data-translate-placeholder="Search for your village (e.g., Village, District, State, India)" placeholder="Search for your village (e.g., Village, District, State, India)" />
+                                        <button id="search-button" class="btn btn-primary">
+                                            <i class="fas fa-search"></i> <span data-translate="Search">Search</span>
+                                        </button>
+                                    </div>
+                                    <div id="results" class="search-results"></div>
+                                </div>
+                                <div id="map" class="main-map"></div>
+                                <div class="map-controls">
+                                    <div class="btn-group">
+                                        <button id="btn-draw" class="btn btn-primary" title="Draw Polygon">
+                                            <i class="fas fa-draw-polygon"></i> <span data-translate="Polygon">Polygon</span>
+                                        </button>
+                                        <button id="btn-rectangle" class="btn btn-primary" title="Draw Rectangle">
+                                            <i class="fas fa-square"></i> <span data-translate="Rectangle">Rectangle</span>
+                                        </button>
+                                        <button id="btn-line" class="btn btn-primary" title="Draw Line">
+                                            <i class="fas fa-road"></i> <span data-translate="Line">Line</span>
+                                        </button>
+                                        <button id="btn-marker" class="btn btn-primary" title="Place Marker">
+                                            <i class="fas fa-map-marker-alt"></i> <span data-translate="Marker">Marker</span>
+                                        </button>
+                                        <button id="btn-edit" class="btn btn-warning" title="Edit Drawings">
+                                            <i class="fas fa-edit"></i> <span data-translate="Edit">Edit</span>
+                                        </button>
+                                        <button id="btn-delete" class="btn btn-danger" title="Delete Drawings">
+                                            <i class="fas fa-trash"></i> <span data-translate="Delete">Delete</span>
+                                        </button>
+                                        <button id="btn-properties" class="btn btn-info" title="Change Drawing Properties">
+                                            <i class="fas fa-palette"></i> <span data-translate="Style">Style</span>
+                                        </button>
+                                        <button id="btn-save" class="btn btn-success" title="Save Drawing">
+                                            <i class="fas fa-save"></i> <span data-translate="Save">Save</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="tools-panel">
+                                <h5 class="mb-4" data-translate="Planning Tools"><i class="fas fa-tools"></i> Planning Tools</h5>
+                                
+                                <div class="tool-section">
+                                    <h6 class="mb-3" data-translate="Land Use Types">Land Use Types</h6>
+                                    <select id="landUseSelector" class="form-select">
+                                        <option value="Agriculture" data-translate="Agriculture">Agriculture</option>
+                                        <option value="Housing" data-translate="Housing">Housing</option>
+                                        <option value="Community" data-translate="Community Center">Community Center</option>
+                                        <option value="Commercial" data-translate="Commercial">Commercial</option>
+                                        <option value="School" data-translate="School">School</option>
+                                        <option value="Health" data-translate="Health Facility">Health Facility</option>
+                                        <option value="Water" data-translate="Water Source">Water Source</option>
+                                        <option value="Park" data-translate="Park/Open Space">Park/Open Space</option>
+                                        <option value="Road" data-translate="Road/Path">Road/Path</option>
+                                    </select>
+                                </div>
+
+                                <div class="tool-section">
+                                    <h6 class="mb-3" data-translate="Map Layers">Map Layers</h6>
+                                    <div id="map-layers" class="form-check">
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="radio" name="mapLayer" id="layer-street" value="street" checked>
+                                            <label class="form-check-label" for="layer-street" data-translate="Street Map">Street Map</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="mapLayer" id="layer-satellite" value="satellite">
+                                            <label class="form-check-label" for="layer-satellite" data-translate="Satellite">Satellite</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tool-section">
+                                    <h6 class="mb-3" data-translate="Data Management">Data Management</h6>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-sm btn-outline-primary" id="btn-export">
+                                            <i class="fas fa-file-export"></i> <span data-translate="Export">Export</span>
+                                        </button>
+                                        <label class="btn btn-sm btn-outline-primary" for="btn-import">
+                                            <i class="fas fa-file-import"></i> <span data-translate="Import">Import</span>
+                                        </label>
+                                        <input type="file" id="btn-import" style="display:none">
+                                        <button class="btn btn-sm btn-outline-primary" id="btn-sync">
+                                            <i class="fas fa-sync"></i> <span data-translate="Sync">Sync</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="tool-section">
+                                    <h6 class="mb-3" data-translate="Feedback">Feedback</h6>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-sm btn-success" id="btn-comment">
+                                            <i class="fas fa-comment"></i> <span data-translate="Add Comment">Add Comment</span>
+                                        </button>
+                                        <button class="btn btn-sm btn-info" id="btn-vote" disabled>
+                                            <i class="fas fa-vote-yea"></i> <span data-translate="Vote on Proposal">Vote on Proposal</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Proposal Modal -->
+        <div class="modal fade" id="proposal-modal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Create New Development Proposal</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="proposal-form">
+                            <div class="mb-3">
+                                <label for="proposal-title" class="form-label">Title</label>
+                                <input type="text" class="form-control" id="proposal-title" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="proposal-type" class="form-label">Type</label>
+                                <select class="form-select" id="proposal-type" required>
+                                    <option value="">Select type...</option>
+                                    <option value="Agriculture">Agriculture</option>
+                                    <option value="Housing">Housing</option>
+                                    <option value="Community">Community Center</option>
+                                    <option value="Commercial">Commercial</option>
+                                    <option value="School">School</option>
+                                    <option value="Health">Health Facility</option>
+                                    <option value="Water">Water Source</option>
+                                    <option value="Park">Park/Open Space</option>
+                                    <option value="Road">Road/Path</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="proposal-description" class="form-label">Description</label>
+                                <textarea class="form-control" id="proposal-description" rows="3" required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="proposal-location" checked>
+                                    <label class="form-check-label" for="proposal-location">
+                                        Draw on map after creating
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="proposal-take-photos">
+                                    <label class="form-check-label" for="proposal-take-photos">
+                                        Take photos for this proposal
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Proposals will be open for voting for 1 week after creation.
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="btn-submit-proposal">Create Proposal</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drawing Properties Modal -->
+        <div class="modal fade" id="drawing-properties-modal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Drawing Properties</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="drawing-properties-form">
+                            <div class="mb-3">
+                                <label for="drawing-color" class="form-label">Color</label>
+                                <input type="color" class="form-control" id="drawing-color" value="#007bff">
+                            </div>
+                            <div class="mb-3">
+                                <label for="drawing-fill" class="form-label">Fill</label>
+                                <input type="checkbox" class="form-check-input" id="drawing-fill">
+                            </div>
+                            <div class="mb-3">
+                                <label for="drawing-opacity" class="form-label">Opacity</label>
+                                <input type="range" class="form-range" id="drawing-opacity" min="0" max="1" step="0.1" value="0.5">
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="btn-apply-properties">Apply</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Modal -->
+        <div class="modal fade" id="error-modal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Error</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="error-message"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Photo Capture Modal -->
+        <div class="modal fade" id="photo-capture-modal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Take Photos for Proposal</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <div class="camera-container border rounded p-2 bg-dark text-center">
+                                    <video id="camera-preview" class="w-100" autoplay></video>
+                                    <canvas id="captured-photo" class="d-none"></canvas>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-grid gap-2">
+                                    <button type="button" class="btn btn-primary" id="start-camera">
+                                        <i class="fas fa-camera"></i> Start Camera
+                                    </button>
+                                    <button type="button" class="btn btn-success" id="take-photo" disabled>
+                                        <i class="fas fa-camera-retro"></i> Take Photo
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="retake-photo" disabled>
+                                        <i class="fas fa-redo"></i> Retake
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="photo-gallery mb-3">
+                            <h6 class="mb-2">Captured Photos:</h6>
+                            <div class="row" id="photo-gallery-container">
+                                <div class="col-12 text-center text-muted" id="no-photos-message">
+                                    No photos captured yet
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> Photos will be included in the proposal details and PDF report.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="save-photos">Save Photos</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Photo Fullsize Modal -->
+        <div class="modal fade" id="photo-fullsize-modal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Photo View</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <img id="fullsize-photo" src="" alt="Proposal Photo" class="img-fluid">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="container">
+                <span>Village Planner &copy; 2025 | Digital Land Survey Initiative</span>
+                <span class="float-end">
+                    <span id="connection-status" class="text-success">
+                        <i class="fas fa-wifi"></i> Online
+                    </span>
+                </span>
+            </div>
+        </footer>
+
+        <!-- Chatbot Interface -->
+        <div class="chatbot-container">
+            <div class="chatbot-header">
+                <div class="chatbot-title">
+                    <i class="fas fa-robot"></i> <span data-translate="Village Planning Assistant">Village Planner Assistant</span>
+                </div>
+                <div class="chatbot-controls">
+                    <button id="chatbot-minimize" class="chatbot-btn">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <button id="chatbot-close" class="chatbot-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="chatbot-body">
+                <div class="chatbot-messages" id="chatbot-messages">
+                    <div class="chat-message bot-message">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <p class="message-bubble" data-translate="How can I help you with village planning today?">Hello! I'm your Village Planner Assistant. How can I help you today?</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="chatbot-input">
+                    <input type="text" id="chatbot-input-text" data-translate-placeholder="Type your message..." placeholder="Type your question here...">
+                    <button id="chatbot-send" title="Send">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chatbot Trigger Button -->
+        <button class="chatbot-trigger" id="chatbot-trigger">
+            <i class="fas fa-comment-dots"></i>
+        </button>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pouchdb@8.0.1/dist/pouchdb.min.js"></script>
+    
+    <!-- User management script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get logged in user data
+            const userDataString = localStorage.getItem('village_user');
+            if (!userDataString) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            const userData = JSON.parse(userDataString);
+            
+            // Update user info in the navbar
+            document.getElementById('user-name').textContent = userData.name;
+            document.getElementById('user-id').textContent = 'ID: ' + userData.unique_no;
+            
+            // Handle logout
+            document.getElementById('logout-btn').addEventListener('click', function(e) {
+                e.preventDefault();
+                localStorage.removeItem('village_user');
+                window.location.href = 'login.html';
+            });
+            
+            // Populate the search box with the user's location
+            if (userData.location) {
+                const searchBox = document.getElementById('search-box');
+                searchBox.value = userData.location;
+                
+                // Trigger search automatically after a short delay
+                setTimeout(function() {
+                    document.getElementById('search-button').click();
+                }, 1000);
+            }
+        });
+    </script>
+    
+    <script type="module" src="js/app.js"></script>
+
+    <!-- Add EmailJS for sending emails -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script type="text/javascript">
+        (function() {
+            // EmailJS initialization with public key
+            emailjs.init("VO1_E-xhK_-GHdZ5Q"); // Public key for Village Planner app
+        })();
+    </script>
+</body>
+</html> 
