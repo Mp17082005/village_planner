@@ -1,4 +1,4 @@
-# Ganesh and Riyan Village Planner - Participatory Mapping Tool
+# Village Planner - Participatory Mapping Tool
 
 A digital tool designed to help villagers participate in planning their village's development through interactive maps and collaborative planning features.
 
